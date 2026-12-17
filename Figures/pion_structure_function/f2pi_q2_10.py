@@ -194,7 +194,7 @@ def f2_nlo_vec(pdf, grid, x_arr_cpu, q2val):
 
 PDF_SPECS = [
     ("JAM21",   "JAM21PionPDFnlo", "#0a7cff", "-",  True),  # bright blue
-    ("xFitter", "xFitterPI_NLO_VAR",  "#ff1744", "--", True),  # bright red
+    ("xFitter", "xFitterPI_NLO_EIG",  "#ff1744", "--", True),  # bright red
     ("GRV",     "GRVPI1",             "#00c853", ":",  False),  # bright green
 ]
 

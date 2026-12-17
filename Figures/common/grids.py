@@ -1,6 +1,7 @@
 """Helpers shared by the H1 and ZEUS grid figures: Pythia F2LN(3) from the stored count
 histograms, the bin-averaged Sullivan term, and the plotting functions of the original scripts.
 """
+import contextlib
 import glob
 import importlib.util
 import os
@@ -25,6 +26,10 @@ ZEUS_KEY = {"default": "default", "ct18ptune": "ct18tune", "ct18": "ct18",
             "ct18remnant": "ct18re", "ct18gluon": "ct18gluon"}
 
 
+# line widths of the grid figures (round 2: thinner than the 2.6 / 3.2 of the first version)
+LINE_WIDTHS = {"LW_BKG": 1.5, "LW_PYTHIA": 1.5, "LW_PION": 1.8, "LW_JAM": 1.8, "LW_SUM": 1.8}
+
+
 def load_original(name):
     path = os.path.join(HERE, f"{name}.py")
     sys.path.insert(0, HERE)
@@ -32,7 +37,25 @@ def load_original(name):
     mod = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = mod
     spec.loader.exec_module(mod)
+    mod.LINE_WIDTHS_ORIG = {k: getattr(mod, k) for k in LINE_WIDTHS if hasattr(mod, k)}
+    for k, v in LINE_WIDTHS.items():
+        if hasattr(mod, k):
+            setattr(mod, k, v)
     return mod
+
+
+@contextlib.contextmanager
+def original_widths(mod):
+    """Draw with the line widths of the first version: Figs. 19 and 22 (Pythia only, no pion
+    PDF) are unchanged in the revised paper."""
+    new = {k: getattr(mod, k) for k in mod.LINE_WIDTHS_ORIG}
+    for k, v in mod.LINE_WIDTHS_ORIG.items():
+        setattr(mod, k, v)
+    try:
+        yield
+    finally:
+        for k, v in new.items():
+            setattr(mod, k, v)
 
 
 def sullivan_h1(cells):

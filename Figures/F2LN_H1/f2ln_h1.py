@@ -67,7 +67,7 @@ plt.rcParams.update({
 # label, LHAPDF set name, color, linestyle, has_band
 PDF_SPECS = [
     ("JAM21",   "JAM21PionPDFnlo", "#0a7cff",     "-",  True),
-    ("xFitter", "xFitterPI_NLO_VAR",  "crimson",     "--", True),
+    ("xFitter", "xFitterPI_NLO_EIG",  "crimson",     "--", True),
     ("GRV",     "GRVPI1",             "forestgreen", ":",  False),
 ]
 
@@ -312,8 +312,22 @@ def d_piN(k2, xL):
     return -(k2 + xbar*xbar*M_N*M_N + xL*M_PI*M_PI) / xL
 
 
-@lru_cache(maxsize=128)
-def f_piN_model_i(xL):
+def _own_lambda(label):
+    """s-exp cutoff of each pion PDF, as in Table V: JAM21 at the JAM18 value (1.31 GeV),
+    xFitter and GRV at the H1+ZEUS common fit (../lambda_fit/lambda_fit_results.csv)."""
+    import csv as _csv
+    lab = {"jam21": "JAM21", "xfitter": "xFitter", "grv": "GRV"}.get(label, label)
+    if lab == "JAM21":
+        return 1.31
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lambda_fit", "lambda_fit_results.csv")
+    for r in _csv.DictReader(open(path)):
+        if r["fit"] == "H1+ZEUS_common_Lambda" and r["pion_pdf"] == lab and r["flux"] == "s_exp":
+            return float(r["Lambda_GeV"])
+    raise KeyError(lab)
+
+
+@lru_cache(maxsize=1024)
+def f_piN_model_i(xL, lam=LAMBDA_CUT):
     if xL <= 0.0 or xL >= 1.0:
         return 0.0
     xbar = 1.0 - xL
@@ -322,7 +336,7 @@ def f_piN_model_i(xL):
     def integrand(k2):
         dval = d_piN(k2, xL)
         sval = (k2 + M_N*M_N) / xL + (k2 + M_PI*M_PI) / xbar
-        ff   = np.exp((M_N*M_N - sval) / (LAMBDA_CUT * LAMBDA_CUT))
+        ff   = np.exp((M_N*M_N - sval) / (lam * lam))
         numer = xbar * (k2 + xbar*xbar*M_N*M_N)
         denom = xL*xL * dval*dval
         return (numer / denom) * (ff * ff)
@@ -439,12 +453,12 @@ def make_figure(mode, outbase, q2_list, xl_list, panel_data, split_factor,
         axes = axes.reshape(-1, 1)
 
     for i, xl in enumerate(xl_list):
-        flux = split_factor[xl]
         for j, q2 in enumerate(q2_list):
             ax = axes[i, j]
             ax.set_facecolor("white")
 
             for label, set_name, color, ls, has_band in PDF_SPECS:
+                flux = split_factor[label][xl]
                 cen = CENTRAL[label][q2]
                 if mode == "band" and LO[label][q2] is not None:
                     ax.fill_between(XPI_GRID, flux*LO[label][q2],
@@ -549,7 +563,9 @@ def main():
     print(f"Q2 bins: {q2_list}")
     print(f"xL bins: {xl_list}")
 
-    split_factor = {xl: 2.0 * f_piN_model_i(float(xl)) for xl in xl_list}
+    split_factor = {label: {xl: 2.0 * f_piN_model_i(float(xl), _own_lambda(label)) for xl in xl_list}
+                    for label, *_r in PDF_SPECS}
+    print('Lambda per pion PDF:', {label: _own_lambda(label) for label, *_r in PDF_SPECS})
 
     make_figure("central", "FLN3_piminus_49panels_JAM21_xFitter_GRV_central",
                 q2_list, xl_list, panel_data, split_factor, CENTRAL, LO, HI)

@@ -5,14 +5,17 @@ Pythia8 codes we used to simulate the DIS target fragmentation (leading neutrons
 W.-C. Chang, C.-Y. Hsieh, S. Puhan, "Leading-Neutron Electroproduction at HERA and the EIC:
 Sullivan Process, Target Fragmentation, and Pion PDFs", arXiv:2609.03368
 
-The folders are arranged by Pythia setting. Inside each one there is a code for H1 and for
-ZEUS, and for CT18NLO also the EIC one:
+The folders are arranged by Pythia setting. Inside each one there is a code for H1, ZEUS
+and the EIC:
 
-    default/          H1  ZEUS
+    default/          H1  ZEUS  EIC
     CT18NLO/          H1  ZEUS  EIC
-    CT18NLO_Remnant/  H1  ZEUS
-    CT18NLO_Tuning/   H1  ZEUS
-    CT18NLO_Gluon/    H1  ZEUS
+    CT18NLO_Remnant/  H1  ZEUS  EIC
+    CT18NLO_Tuning/   H1  ZEUS  EIC
+    CT18NLO_Gluon/    H1  ZEUS  EIC
+
+The EIC codes of the four settings other than CT18NLO were added in the second revision (EIC
+predictions for all Pythia settings, Figs. 25-27).
 
 What is changed with respect to the Pythia default:
 
@@ -57,6 +60,15 @@ This generates 5x10^8 events as in the paper (about one day, the root file is ~5
 quick test
 
     N=10000 ./run.sh
+
+The EIC run.sh of default, CT18NLO_Remnant, CT18NLO_Tuning and CT18NLO_Gluon makes the
+5x10^8 events of each beam energy as five runs of 10^8 (N is the number per run), with the
+random seeds we used, given in the script. The files are <OUT>/<setting>/eic_<E>_p<k>.root;
+a .done file marks a finished run, so the script can be restarted. These codes keep only
+neutrons with theta_n < 5.1 mrad (the largest EIC acceptance), which keeps the files small;
+nGenerated and sigmaGen_nb still count all events. The seed is the optional 6th argument:
+
+    ./dis_eic Ee Ep nEvents out.root CT18NLO seed
 
 The root files go to Pythia/output, with names like h1_ct18nlo.root or eic_5x41.root, which
 is where the scripts in ../Figures look for them. Set OUT=/some/path to write them somewhere

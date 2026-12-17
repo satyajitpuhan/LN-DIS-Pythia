@@ -466,7 +466,7 @@ def _pythia_label(label):
 
 PION_PDF_SETS = [
     ("jam21",   "JAM21PionPDFnlo", "JAM21",   "#0a7cff"),
-    ("xfitter", "xFitterPI_NLO_VAR",  "xFitter", "#d62728"),
+    ("xfitter", "xFitterPI_NLO_EIG",  "xFitter", "#d62728"),
     ("grv",     "GRVPI1",             "GRV",     "#2ca02c"),
 ]
 
@@ -852,7 +852,7 @@ def pion_hists_new():
     PDF_CACHE.clear()
     _ALIVE.append(MeanPDF("JAM21PionPDFnlo"))
     hists["jam21"] = compute_f2ln_zeus_flux(_ALIVE[-1], make_flux(JAM21_TABLE1_LAMBDA))
-    for key, setn, lab in (("xfitter", "xFitterPI_NLO_VAR", "xFitter"), ("grv", "GRVPI1", "GRV")):
+    for key, setn, lab in (("xfitter", "xFitterPI_NLO_EIG", "xFitter"), ("grv", "GRVPI1", "GRV")):
         print(f"\n{lab} = member 0 of {setn}, Lambda = {lam[lab]:.4f}")
         PDF_CACHE.clear()
         _ALIVE.append(lhapdf.mkPDF(setn, 0))

@@ -23,7 +23,7 @@ X_JITTER = 0.96
 PAD_FRAC = 0.06
 PDF_SPECS = [
     ("JAM21",   M.JAM21_SET,          "navy",        True),
-    ("xFitter", "xFitterPI_NLO_VAR",  "crimson",     True),
+    ("xFitter", "xFitterPI_NLO_EIG",  "crimson",     True),
     ("GRV",     "GRVPI1",             "forestgreen", False),
 ]
 
@@ -48,7 +48,7 @@ def curves_for(expt, q2v):
         if lab == "JAM21":
             c, lo, hi = PF.band(sname, True, expt, q2v)  # replica mean + 68 % band
         elif hb:
-            c, lo, hi = mem[0], mem.min(axis=0), mem.max(axis=0)  # member 0 + envelope
+            c, lo, hi = PF.band(sname, True, expt, q2v)  # xFitter EIG: member 0 + 68% CL Hessian band
         else:
             c, lo, hi = mem[0], None, None
         out[lab] = (c, lo, hi)
@@ -257,7 +257,7 @@ def make_figure(D, series, bands, outbase, jitter, ms, q2_label_above_line, spli
 
 
 def three_pdf_figure(D, shifts, outbase):
-    """JAM21, xFitter, GRV with s-exp (Lambda = 1.31)."""
+    """JAM21, xFitter, GRV with s-exp, each with its own cutoff (Table V)."""
     expt = D["expt"]
     xls = sorted(set(D["x_l"]), reverse=True)[:N_XL]
     cache = {}
@@ -267,11 +267,20 @@ def three_pdf_figure(D, shifts, outbase):
             cache[q2v] = curves_for(expt, q2v)
         return cache[q2v]
 
-    fv = {xl: 2.0 * M.flux(float(xl), "s_exp", LAMBDA, expt) for xl in xls}
+    # each pion PDF with its own s-exp cutoff, as in Table V: JAM21 at the JAM18
+    # value (1.31 GeV, shifts of the fit with Lambda fixed), xFitter and GRV at their refitted
+    # values (shifts of the common-Lambda fit).
+    lam_fit = PF.best_lambdas()
+    refit_shifts = PF.shift_table("refit")
     series, bands = [], []
     for lab, sname, col, hb in PDF_SPECS:
+        lam = LAMBDA if lab == "JAM21" else lam_fit[(lab, "s_exp")]
+        sh = shifts if lab == "JAM21" else refit_shifts
+        fv = {xl: 2.0 * M.flux(float(xl), "s_exp", lam, expt) for xl in xls}
+        print(f"  {expt} {lab}: Lambda = {lam:.4f}, shift factors "
+              + ", ".join(f"x_L={float(xl):g}: {PF.shift_factor(sh, lab, 's_exp', expt, xl):.3f}" for xl in xls))
         series.append(dict(label=lab, color=col, curve=(lambda q, lab=lab: cv(q)[lab][0]), fv=fv,
-                           sf={xl: PF.shift_factor(shifts, lab, "s_exp", expt, xl) for xl in xls}))
+                           sf={xl: PF.shift_factor(sh, lab, "s_exp", expt, xl) for xl in xls}))
         if hb:
             bands.append((col, BAND_ALPHA, (lambda q, lab=lab: cv(q)[lab])))
     make_figure(D, series, bands, outbase, jitter=X_JITTER, ms=2.6, q2_label_above_line=False, per_row=True)

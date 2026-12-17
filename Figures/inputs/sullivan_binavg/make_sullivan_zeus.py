@@ -16,7 +16,7 @@ import lhapdf
 import zeus_sullivan as OZ
 
 OZ.lhapdf = lhapdf
-SETS = {"jam21": ("JAM21PionPDFnlo", "JAM21"), "xfitter": ("xFitterPI_NLO_VAR", "xFitter"),
+SETS = {"jam21": ("JAM21PionPDFnlo", "JAM21"), "xfitter": ("xFitterPI_NLO_EIG", "xFitter"),
         "grv": ("GRVPI1", "GRV")}
 N_DEFAULT = 12
 

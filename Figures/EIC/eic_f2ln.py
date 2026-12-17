@@ -29,9 +29,9 @@ FS_TICK    = 24  # x and y tick numbers
 FS_LEGEND  = 24  # the one shared corner legend
 
 SPINE_LW   = 3.2  # panel box
-LW_BKG     = 2.6  # Pythia DIS-background histogram
-LW_SIG     = 3.2  # pion-PDF (JAM21) histogram
-LW_TOTAL   = 3.6
+LW_BKG     = 1.5  # Pythia DIS-background histogram (first version: 2.6)
+LW_SIG     = 1.8  # pion-PDF (JAM21) histogram (3.2)
+LW_TOTAL   = 2.0  # (3.6)
 
 AXIS_LABEL_STROKE = 1.1
 TICK_LABEL_STROKE = 0.6
@@ -183,7 +183,7 @@ C_TOTAL = "#d62728"
 
 PION_PDF_SETS = [
     ("jam21",   "JAM21PionPDFnlo",   "JAM21",   "#0a7cff"),  # bright blue
-    ("xfitter", "xFitterPI_NLO_VAR", "xFitter", "#d62728"),  # red
+    ("xfitter", "xFitterPI_NLO_EIG", "xFitter", "#d62728"),  # red
     ("grv",     "GRVPI1",            "GRV",     "#2ca02c"),  # green
 ]
 MAIN_PION_KEY = "jam21"
@@ -516,8 +516,22 @@ def _d_piN(k2, xL):
     xbar = 1.0 - xL
     return -(k2 + xbar*xbar*_M_N*_M_N + xL*_M_PI*_M_PI) / xL
 
+def _own_lambda(label):
+    """s-exp cutoff of each pion PDF, as in Table V: JAM21 at the JAM18 value (1.31 GeV),
+    xFitter and GRV at the H1+ZEUS common fit (../lambda_fit/lambda_fit_results.csv)."""
+    import csv as _csv
+    lab = {"jam21": "JAM21", "xfitter": "xFitter", "grv": "GRV"}.get(label, label)
+    if lab == "JAM21":
+        return 1.31
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lambda_fit", "lambda_fit_results.csv")
+    for r in _csv.DictReader(open(path)):
+        if r["fit"] == "H1+ZEUS_common_Lambda" and r["pion_pdf"] == lab and r["flux"] == "s_exp":
+            return float(r["Lambda_GeV"])
+    raise KeyError(lab)
+
+
 @lru_cache(maxsize=65536)
-def f_piN_model_i(xL, k2max=_K2_MAX):
+def f_piN_model_i(xL, k2max=_K2_MAX, lam=_LAMBDA_CUT):
     """Pion flux integrated over k_perp^2 from 0 to k2max."""
     if xL <= 0.0 or xL >= 1.0: return 0.0
     if k2max <= 0.0: return 0.0
@@ -526,7 +540,7 @@ def f_piN_model_i(xL, k2max=_K2_MAX):
     def integrand(k2):
         dval  = _d_piN(k2, xL)
         sval  = (k2+_M_N*_M_N)/xL + (k2+_M_PI*_M_PI)/xbar
-        ff    = np.exp((_M_N*_M_N - sval)/(_LAMBDA_CUT*_LAMBDA_CUT))
+        ff    = np.exp((_M_N*_M_N - sval)/(lam*lam))
         numer = xbar*(k2+xbar*xbar*_M_N*_M_N)
         denom = xL*xL*dval*dval
         return (numer/denom)*(ff*ff)
@@ -558,7 +572,8 @@ def rebin_pdf_to_xl_edges(ppdf, k2max_fn, binning, n_sub=12, verbose=True,
     ppdf.prepare([binning.q2_rep[c] for c in cells])
     sub = np.array([XL_EDGES[i] + (np.arange(n_sub) + 0.5) * (XL_EDGES[i+1] - XL_EDGES[i]) / n_sub
                     for i in range(N_XL)])  # (N_XL, n_sub)
-    flux = np.array([[2.0 * f_piN_model_i(float(xL), float(k2max_fn(float(xL))))
+    lam = _own_lambda(ppdf.key)
+    flux = np.array([[2.0 * f_piN_model_i(float(xL), float(k2max_fn(float(xL))), lam)
                       for xL in row] for row in sub])
     hist = {}
     for cell in cells:
@@ -571,6 +586,84 @@ def rebin_pdf_to_xl_edges(ppdf, k2max_fn, binning, n_sub=12, verbose=True,
         print(f"  [{ppdf.label}{tag}] done: {len(cells)} (Q2, xB) cells x {N_XL} "
               f"x_L bins")
     return hist
+
+
+
+
+# ---------------------------------------------------------------------------------------
+# PDF-uncertainty bands of the Sullivan term (68% CL: JAM21 replicas, xFitter EIG Hessian sets)
+# ---------------------------------------------------------------------------------------
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pdf_bands"))
+EIC_BANDS = {}      # pion key -> {cell: (lo, hi)} of the Sullivan term, for the current config
+BAND_PIONS = ("jam21", "xfitter")
+BAND_ALPHA = 0.25
+PYTHIA_CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cache",
+                            "eic_pythia_{name}.npz")
+
+
+def cached_process_root(path, E_e, E_p, label, binning, treename="tree"):
+    """process_root, with its result cached: the counts and the binning state it sets
+    (measured <Q2>, <x_B> of each cell and the dropped cells)."""
+    f = PYTHIA_CACHE.format(name=label)
+    key = f"{os.path.realpath(path)}|theta{THETA_N_MAX_MRAD:g}|drop{int(DROP_PARTIAL_BINS)}|nbase{N_XL_BASE}"
+    if os.path.exists(f):
+        z = np.load(f)
+        if str(z["key"]) == key:
+            cells = [tuple(int(v) for v in c) for c in z["cells"]]
+            for i, c in enumerate(cells):
+                binning.q2_rep[c] = float(z["q2_rep"][i])
+                binning.x_rep[c] = float(z["x_rep"][i])
+                binning.measured[c] = bool(z["measured"][i])
+            binning.dropped = {tuple(int(v) for v in c) for c in z["dropped"].reshape(-1, 2)}
+            print(f"[{label}] Pythia counts and cell kinematics from the cache {f}")
+            return ({c: z["counts"][i].copy() for i, c in enumerate(cells)},
+                    float(z["sigma_dis"]), float(z["N_gen"]))
+    counts, sigma_dis, N_gen = process_root(path, E_e, E_p, label, binning, treename)
+    cells = sorted(counts)
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    np.savez(f, key=key, cells=np.array(cells), counts=np.array([counts[c] for c in cells]),
+             q2_rep=np.array([binning.q2_rep[c] for c in cells]),
+             x_rep=np.array([binning.x_rep[c] for c in cells]),
+             measured=np.array([binning.measured[c] for c in cells]),
+             dropped=np.array(sorted(binning.dropped), dtype=int).reshape(-1, 2),
+             sigma_dis=sigma_dis, N_gen=N_gen)
+    return counts, sigma_dis, N_gen
+
+
+def sullivan_member_bands(ppdf, k2max_fn, binning, n_sub, central):
+    """{cell: (lo, hi)}: rebin_pdf_to_xl_edges for every member of the set, then the band.
+
+    The members are rescaled cell by cell to the central histograms `central` (they agree
+    to rounding; the factor only guards against tiny differences)."""
+    import sullivan_members as SM
+    cells = [(iq, ix) for ix in range(binning.nx) for iq in range(binning.nq)]
+    sub = np.array([XL_EDGES[i] + (np.arange(n_sub) + 0.5) * (XL_EDGES[i+1] - XL_EDGES[i]) / n_sub
+                    for i in range(N_XL)])
+    lam = _own_lambda(ppdf.key)
+    flux = np.array([[2.0 * f_piN_model_i(float(xL), float(k2max_fn(float(xL))), lam)
+                      for xL in row] for row in sub])
+    ixl = np.repeat(np.arange(N_XL), n_sub)
+    eng = SM.Engine("h1", F2V.X_FINE, len(cells) * N_XL, SM.H1_E2,
+                    eic_xrange=(ppdf.pdf.xMin, ppdf.pdf.xMax))
+    for ci, cell in enumerate(cells):
+        xbj, q2 = binning.x_rep[cell], binning.q2_rep[cell]
+        eng.add(ppdf.clamp_q2(q2), (xbj / (1.0 - sub)).ravel(), ci * N_XL + ixl,
+                (flux / n_sub).ravel())
+    eng.build()
+    vals = eng.run(ppdf.setname).reshape(-1, len(cells), N_XL)
+    ref = np.array([central[c] for c in cells])
+    c_op = SM.central_and_band(ppdf.key, vals)[0]
+    m = np.isfinite(ref) & (np.abs(ref) > 0)
+    if m.any():
+        print(f"  [{ppdf.label}] members: central vs the plotted histograms, max |rel diff| = "
+              f"{np.max(np.abs(c_op[m] / ref[m] - 1.0)):.2e}")
+    scaled, _s = SM.scale_to_central(ppdf.key, vals, ref)
+    _c, lo, hi = SM.central_and_band(ppdf.key, scaled)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        w = np.where(ref > 0, (hi - lo) / (2.0 * ref), np.nan)
+    print(f"  [{ppdf.label}] relative half-width of the band: median {np.nanmedian(w):.3f}, "
+          f"max {np.nanmax(w):.3f}")
+    return {cell: (lo[i], hi[i]) for i, cell in enumerate(cells)}
 
 
 def _resolve_paths(path):
@@ -904,8 +997,11 @@ def _curves_totals(f2ln_bkg, sig_hists, ppdfs, cell):
         sig = sig_hists.get(pp.key, {}).get(cell)
         if sig is None:
             continue
-        out.append((bkg + sig, pp.color, LW_TOTAL, '-',
-                    f"{pp.label} + {LBL_BKG}"))
+        item = (bkg + sig, pp.color, LW_TOTAL, '-', f"{pp.label} + {LBL_BKG}")
+        band = EIC_BANDS.get(pp.key, {}).get(cell)
+        if band is not None:
+            item += ((bkg + band[0], bkg + band[1]),)
+        out.append(item)
     out.append((bkg, C_BKG, LW_BKG, ':', LBL_BKG))
     return out
 
@@ -979,6 +1075,9 @@ def _block_centre(axes, block):
     return 0.5 * (x0 + x1), 0.5 * (y0 + y1)
 
 
+LEGEND_NCOL = 1  # corner legend columns (eic_f2ln_configs.py uses 2)
+
+
 def _place_legend_in_empty_space(fig, axes, cell_has_data, source_ax, nrow, ncol,
                                  extra_label=None, fontsize=None, title=None):
     handles, labels = source_ax.get_legend_handles_labels()
@@ -1036,7 +1135,7 @@ def _place_legend_in_empty_space(fig, axes, cell_has_data, source_ax, nrow, ncol
     def _draw(fs, ycen=None):
         leg = fig.legend(handles, labels, loc="center",
                          bbox_to_anchor=(cx, cy if ycen is None else ycen),
-                         ncol=1, handlelength=2.0, handletextpad=0.7,
+                         ncol=LEGEND_NCOL, handlelength=2.0, handletextpad=0.7,
                          borderpad=0.9, labelspacing=0.55, framealpha=1.0,
                          edgecolor="0.35",
                          prop={"weight": "bold", "size": fs},
@@ -1357,7 +1456,15 @@ def _make_grid(binning, out, suffix, curves_fn, config_label=None,
                 continue
 
             _setup_axes(ax)
-            for vals, color, lw, ls, lbl in curves[(row, iq)]:
+            for item in curves[(row, iq)]:
+                vals, color, lw, ls, lbl = item[:5]
+                if len(item) > 5:                       # PDF band (lo, hi)
+                    lo, hi = (np.asarray(a, float) for a in item[5])
+                    ok = np.isfinite(lo) & np.isfinite(hi)
+                    ax.stairs(np.where(ok, hi, 0.0), XL_EDGES, baseline=np.where(ok, lo, 0.0),
+                              fill=True, color=color, alpha=BAND_ALPHA, lw=0, zorder=1.5,
+                              label="_nolegend_")
+                    drawn.append(np.where(ok, hi, 0.0))
                 ax.stairs(vals, XL_EDGES, color=color, lw=lw, ls=ls, label=lbl)
                 if np.any(np.asarray(vals) != 0):
                     drawn.append(vals)
@@ -1629,7 +1736,7 @@ def main():
         print(f"\n{'='*74}\nLoading Pythia ({name}): {root_path}\n"
               f"  neutron cut: theta_n < {THETA_N_MAX_MRAD:g} mrad\n{'='*74}")
         try:
-            counts_base, sigma_dis, N_gen = process_root(
+            counts_base, sigma_dis, N_gen = cached_process_root(
                 root_path, E_e, E_p, name, binning, args.tree)
         except Exception as e:
             import traceback
@@ -1660,6 +1767,12 @@ def main():
                     pp, k2fn, binning, n_sub=n_sub,
                     tag=f" {name} dxL={dw:g}")
 
+            EIC_BANDS.clear()
+            for pp in wanted:
+                if pp.key in BAND_PIONS:
+                    print(f"[{name}] {pp.label}: Sullivan term for every member ...")
+                    EIC_BANDS[pp.key] = sullivan_member_bands(pp, k2fn, binning, n_sub,
+                                                              sig_hists[pp.key])
             print(f"Saving grids for {name}, Delta x_L = {dw:g} ...")
             if iw == 0:
                 make_grid_background(f2ln_bkg, binning, out=name)

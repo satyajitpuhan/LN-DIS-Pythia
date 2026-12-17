@@ -29,7 +29,7 @@ PAPER_LAMBDA = {fm["model"]: fm["lam_jam"] for fm in M.FLUX_MODELS}
 
 PDF_SPECS = [
     ("JAM21",   M.JAM21_SET,          "#0a7cff",     "-",  True),
-    ("xFitter", "xFitterPI_NLO_VAR",  "crimson",     "--", True),
+    ("xFitter", "xFitterPI_NLO_EIG",  "crimson",     "--", True),
     ("GRV",     "GRVPI1",             "forestgreen", ":",  False),
 ]
 GRV_EXTRA_LW = 1.4

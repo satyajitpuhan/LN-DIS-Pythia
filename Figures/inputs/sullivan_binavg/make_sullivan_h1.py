@@ -106,18 +106,18 @@ def nominal_samples():
 
 
 def pdf_setups(mode, n):
-    p0 = {s: lhapdf.mkPDF(s, 0) for s in (JAM, "xFitterPI_NLO_VAR", "GRVPI1")}
+    p0 = {s: lhapdf.mkPDF(s, 0) for s in (JAM, "xFitterPI_NLO_EIG", "GRVPI1")}
     std = lambda p: (lambda q2: G.PionPdfGrid(p, q2))
     if mode == "previous":
         return [("jam21", p0[JAM], std(p0[JAM]), OH.f_piN_model_i),
-                ("xfitter", p0["xFitterPI_NLO_VAR"], std(p0["xFitterPI_NLO_VAR"]), OH.f_piN_model_i),
+                ("xfitter", p0["xFitterPI_NLO_EIG"], std(p0["xFitterPI_NLO_EIG"]), OH.f_piN_model_i),
                 ("grv", p0["GRVPI1"], std(p0["GRVPI1"]), OH.f_piN_model_i)]
     lam = OH.best_lambdas()
     OH._ZLF.MEAN_CACHE = mean_file(n)
     OH._ZLF._MEAN = None
     mean_grid = lambda q2: OH.MeanPionPdfGrid(OH._ZLF._mean_arrays(JAM, q2, G.X_FINE, True), q2)
     return [("jam21", p0[JAM], mean_grid, OH.make_flux(OH.JAM21_TABLE1_LAMBDA)),
-            ("xfitter", p0["xFitterPI_NLO_VAR"], std(p0["xFitterPI_NLO_VAR"]), OH.make_flux(lam["xFitter"])),
+            ("xfitter", p0["xFitterPI_NLO_EIG"], std(p0["xFitterPI_NLO_EIG"]), OH.make_flux(lam["xFitter"])),
             ("grv", p0["GRVPI1"], std(p0["GRVPI1"]), OH.make_flux(lam["GRV"]))]
 
 

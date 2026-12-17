@@ -89,7 +89,7 @@ PION_PDF_SETS = [
 
 PION_PDF_SETS_OVERVIEW = [
     ("jam21",   "JAM21PionPDFnlo",   "JAM21",   "#1f77b4"),  # blue
-    ("xfitter", "xFitterPI_NLO_VAR", "xFitter", "#ff7f0e"),  # orange
+    ("xfitter", "xFitterPI_NLO_EIG", "xFitter", "#ff7f0e"),  # orange
     ("grv",     "GRVPI1",            "GRV",     "#9467bd"),  # purple
 ]
 
@@ -708,7 +708,7 @@ def pion_hists_new():
     hists["jam21"] = rebin_fast_grid(
         pdf0, lambda q2: MeanPionPdfGrid(_ZLF._mean_arrays(jam, q2, f2pi_nlo.X_FINE, True), q2),
         make_flux(JAM21_TABLE1_LAMBDA), label="JAM21 mean")
-    for key, setn, lab in (("xfitter", "xFitterPI_NLO_VAR", "xFitter"), ("grv", "GRVPI1", "GRV")):
+    for key, setn, lab in (("xfitter", "xFitterPI_NLO_EIG", "xFitter"), ("grv", "GRVPI1", "GRV")):
         p0 = lhapdf.mkPDF(setn, 0)
         print(f"\n{lab} = member 0 of {setn}, Lambda = {lam[lab]:.4f}")
         hists[key] = rebin_fast_grid(p0, lambda q2, p=p0: f2pi_nlo.PionPdfGrid(p, q2),

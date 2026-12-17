@@ -60,7 +60,7 @@ JAM21_SET = "JAM21PionPDFnlo"
 
 PION_SETS = [
     dict(name="JAM21",   lhapdf=JAM21_SET,            color="navy",      ls="-"),
-    dict(name="xFitter", lhapdf="xFitterPI_NLO_VAR",  color="crimson",   ls="--"),
+    dict(name="xFitter", lhapdf="xFitterPI_NLO_EIG",  color="crimson",   ls="--"),
     dict(name="GRV",     lhapdf="GRVPI1",             color="darkgreen", ls="-."),
 ]
 CENTRAL = {"JAM21PionPDFnlo": "replica_mean", "JAM21PionPDFnlo_pT": "replica_mean"}
@@ -1039,7 +1039,7 @@ def main():
     L.append("chi^2_e = sum_i [(d_i - sum_k r_k b_k,i - t_i/n_e)/alpha_i]^2 + sum_k r_k^2 + ((1-n_e)/dn_e)^2")
     L.append("theory  : t = 2 f_piN(x_L; Lambda) F2^pi_NLO(x_pi,Q^2)")
     L.append(f"pion PDF: JAM21 = mean of the replicas of {JAM21_SET} (as in the paper / FinalDis);"
-             " xFitter = member 0 of xFitterPI_NLO_VAR; GRV (GRVPI1) single member")
+             " xFitter = member 0 of xFitterPI_NLO_EIG; GRV (GRVPI1) single member")
     L.append(f"ZEUS    : x_L = {Z['xl_bins']}, N = {nZ}; alpha = stat; dn = {DNORM_ZEUS}; "
              "k_perp^2 <= (0.65 x_L)^2")
     for xl in Z["xl_bins"]:

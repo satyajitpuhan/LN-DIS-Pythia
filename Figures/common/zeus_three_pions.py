@@ -624,7 +624,7 @@ def _pythia_label(label):
 
 PION_PDF_SETS = [
     ("jam21",   "JAM21PionPDFnlo", "JAM21",   "#0a7cff"),
-    ("xfitter", "xFitterPI_NLO_VAR",  "xFitter", "#d62728"),
+    ("xfitter", "xFitterPI_NLO_EIG",  "xFitter", "#d62728"),
     ("grv",     "GRVPI1",             "GRV",     "#2ca02c"),
 ]
 
@@ -650,6 +650,27 @@ def load_pion_hists_zeus(pion_pdf_sets):
     return hists
 
 
+# PDF-uncertainty bands of the Sullivan term: {pion: {cell: members}},
+# set by the driver scripts. None draws the figure exactly as in the paper.
+PDF_BANDS = None
+
+
+def _band_cell(ax, key, cell, color, offset=None, nan_to_zero=False):
+    if PDF_BANDS:
+        import bands
+        bands.draw_cell(ax, XL_EDGES, PDF_BANDS, key, cell, color, offset=offset,
+                        nan_to_zero=nan_to_zero)
+
+
+def _band_overview(ax, key, py_dict, data, dis_avg, color_pdf, color_tot):
+    if PDF_BANDS and key in PDF_BANDS:
+        import bands
+        lo, hi = bands.band_of_average(key, PDF_BANDS[key], py_dict, data,
+                                       _average_pair_over_cells)
+        bands.draw(ax, XL_EDGES, lo, hi, color_pdf)
+        bands.draw(ax, XL_EDGES, dis_avg + lo, dis_avg + hi, color_tot)
+
+
 def _draw_cell_three_zeus(ax, ct_f2ln, pion_hists, cell, zeus_cell, mode,
                           show_legend=False, legend_fontsize=6):
     py = ct_f2ln.get(cell)
@@ -663,6 +684,7 @@ def _draw_cell_three_zeus(ax, ct_f2ln, pion_hists, cell, zeus_cell, mode,
             if h is not None:
                 lw  = LW_PION * 0.75 if mode == "both" else LW_PION
                 ls  = ':' if mode == "both" else '-'
+                _band_cell(ax, key, cell, color)
                 ax.stairs(h, XL_EDGES, color=color, lw=lw, ls=ls, label=label)
 
     if mode in ("sums", "both"):
@@ -670,6 +692,7 @@ def _draw_cell_three_zeus(ax, ct_f2ln, pion_hists, cell, zeus_cell, mode,
             h = pion_hists.get(key, {}).get(cell)
             if py is not None and h is not None:
                 combined = py + np.where(np.isfinite(h), h, 0.0)
+                _band_cell(ax, key, cell, color, offset=py, nan_to_zero=True)
                 ax.stairs(combined, XL_EDGES, color=color, lw=LW_SUM,
                           label=f"{_pythia_label(CT18RE_LABEL)} + {label}")
 
@@ -1078,6 +1101,7 @@ def make_publication_overview_grid(pythia_dict, pion_hists, zeus_data, out,
             if pion_dict is not None:
                 dis_avg, pdf_avg, tot_avg = _average_pair_over_cells(
                     py_dict, pion_dict, zeus_data)
+                _band_overview(ax, pion_key, py_dict, zeus_data, dis_avg, C_PDFAV, C_TOTAL)
 
                 ax.stairs(dis_avg, XL_EDGES, color=C_DIS, lw=LW_BKG,
                           ls=LS_DIS, label="DIS fragmentation")

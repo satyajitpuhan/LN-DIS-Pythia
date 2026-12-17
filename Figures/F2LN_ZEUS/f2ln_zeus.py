@@ -113,7 +113,7 @@ GL_WEIGHTS = to_gpu(_GL_WEIGHTS_CPU)
 # label, LHAPDF set name, color, linestyle, has_band
 PDF_SPECS = [
     ("JAM21",   "JAM21PionPDFnlo", "#0a7cff",     "-",  True),
-    ("xFitter", "xFitterPI_NLO_VAR",  "crimson",     "--", True),
+    ("xFitter", "xFitterPI_NLO_EIG",  "crimson",     "--", True),
     ("GRV",     "GRVPI1",             "forestgreen", ":",  False),
 ]
 
@@ -240,15 +240,29 @@ def f2p_ct18_batch(x_arr, q2_arr):
     return out
 
 
+def _own_lambda(label):
+    """s-exp cutoff of each pion PDF, as in Table V: JAM21 at the JAM18 value (1.31 GeV),
+    xFitter and GRV at the H1+ZEUS common fit (../lambda_fit/lambda_fit_results.csv)."""
+    import csv as _csv
+    lab = {"jam21": "JAM21", "xfitter": "xFitter", "grv": "GRV"}.get(label, label)
+    if lab == "JAM21":
+        return 1.31
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lambda_fit", "lambda_fit_results.csv")
+    for r in _csv.DictReader(open(path)):
+        if r["fit"] == "H1+ZEUS_common_Lambda" and r["pion_pdf"] == lab and r["flux"] == "s_exp":
+            return float(r["Lambda_GeV"])
+    raise KeyError(lab)
+
+
 @lru_cache(maxsize=None)
-def flux(x_l_val):
+def flux(x_l_val, lam=LAMBDA):
     def integrand(k2):
         xb = 1.0 - x_l_val
         if xb <= 1e-10:
             return 0.0
         d_val = -(k2 + xb * xb * M_N * M_N + x_l_val * M_PI * M_PI) / x_l_val
         s_val = (k2 + M_N * M_N) / x_l_val + (k2 + M_PI * M_PI) / xb
-        ff = np.exp((M_N * M_N - s_val) / (LAMBDA**2))
+        ff = np.exp((M_N * M_N - s_val) / (lam**2))
         pref = (G_A * G_A * M_N * M_N) / ((4.0 * np.pi * F_PI) ** 2)
         return pref * xb * (k2 + xb * xb * M_N * M_N) / (x_l_val * x_l_val * d_val * d_val) * (ff * ff)
 
@@ -488,13 +502,13 @@ def make_figure(mode, zeus, q2_vals, xl_vals, xpi_grid,
         axes = axes.reshape(-1, 1)
 
     for i, xl in enumerate(xl_vals):
-        flux_val = 2.0 * flux(float(xl))
         for j, q2v in enumerate(q2_vals):
             q2v = float(q2v)
             ax = axes[i, j]
             ax.set_facecolor("white")
 
             for label, set_name, color, ls, has_band in PDF_SPECS:
+                flux_val = 2.0 * flux(float(xl), _own_lambda(label))
                 # GRV has no band and is dotted, so draw it noticeably thicker
                 extra = GRV_EXTRA_LW if label == "GRV" else 0.0
                 if mode == "member0":

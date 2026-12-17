@@ -88,7 +88,7 @@ PION_PDF_SETS = [
 
 PION_PDF_SETS_OVERVIEW = [
     ("jam21",   "JAM21PionPDFnlo",   "JAM21",   "#1f77b4"),  # blue
-    ("xfitter", "xFitterPI_NLO_VAR", "xFitter", "#ff7f0e"),  # orange
+    ("xfitter", "xFitterPI_NLO_EIG", "xFitter", "#ff7f0e"),  # orange
     ("grv",     "GRVPI1",            "GRV",     "#9467bd"),  # purple
 ]
 
@@ -726,6 +726,27 @@ def make_grid_sum_only(results, h1_data, jam_hist, out):
                        suffix="_sumonly", title=title, sum_only=True)
 
 
+# PDF-uncertainty bands of the Sullivan term: {pion: {cell: members}},
+# set by the driver scripts. None draws the figure exactly as in the paper.
+PDF_BANDS = None
+
+
+def _band_cell(ax, key, cell, color, offset=None, nan_to_zero=False):
+    if PDF_BANDS:
+        import bands
+        bands.draw_cell(ax, XL_EDGES, PDF_BANDS, key, cell, color, offset=offset,
+                        nan_to_zero=nan_to_zero)
+
+
+def _band_overview(ax, key, py_dict, data, dis_avg, color_pdf, color_tot):
+    if PDF_BANDS and key in PDF_BANDS:
+        import bands
+        lo, hi = bands.band_of_average(key, PDF_BANDS[key], py_dict, data,
+                                       _average_pair_over_cells)
+        bands.draw(ax, XL_EDGES, lo, hi, color_pdf)
+        bands.draw(ax, XL_EDGES, dis_avg + lo, dis_avg + hi, color_tot)
+
+
 def _draw_cell_bg(ax, results, cell, h1_cell, jam_hist_cell,
                    include_pythia, include_jam, include_sum, compact=True):
     """Draw one (Q^2, x_B) cell."""
@@ -751,6 +772,7 @@ def _draw_cell_bg(ax, results, cell, h1_cell, jam_hist_cell,
                 continue
             sum_cell = results[key].get("sum_model", {}).get(cell)
             if sum_cell is not None:
+                _band_cell(ax, "jam21", cell, color, offset=results[key]["f2ln"].get(cell))
                 ax.stairs(sum_cell, XL_EDGES, color=color, lw=LW_SUM, ls='-',
                           label=f"{_pythia_label(label)} + JAM21")
 
@@ -1272,6 +1294,7 @@ def make_publication_overview_grid(pythia_dict, pion_hists, h1_data, out,
             if pion_dict is not None:
                 dis_avg, pdf_avg, tot_avg = _average_pair_over_cells(
                     py_dict, pion_dict, h1_data)
+                _band_overview(ax, pion_key, py_dict, h1_data, dis_avg, C_PDFAV_OV, C_TOTAL_OV)
 
                 ax.stairs(dis_avg, XL_EDGES, color=C_DIS_OV, lw=LW_PYTHIA,
                           ls=LS_DIS_OV, label="DIS fragmentation")
