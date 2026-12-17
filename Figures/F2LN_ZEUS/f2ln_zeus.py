@@ -349,6 +349,9 @@ def build_band(pset, curves):
             col = curves[:, j]
             lo[j] = col.min(); hi[j] = col.max()
             central[j] = 0.5 * (lo[j] + hi[j])
+    elif "hessian" in pset.errorType:   # xFitter EIG: member 0, lowest to highest member
+        central[:] = curves[0]
+        lo[:] = curves.min(axis=0); hi[:] = curves.max(axis=0)
     else:
         for j in range(n):
             unc = pset.uncertainty(list(curves[:, j]), cl=68)

@@ -3,10 +3,10 @@
 The members come from sullivan_members.py (inputs/sullivan_members/members_<expt>_<pion>.npz),
 rescaled cell by cell so that their central value is exactly the curve drawn in the paper.
 
-Bands (68% CL, as in Figs. 3-7, 17 and 18 of the paper):
-  JAM21   : the 785 replicas (LHAPDF uncertainty: replica mean +- standard deviation)
-  xFitter : the Hessian eigenvector sets of xFitterPI_NLO_EIG (symmetric Hessian, central =
-            member 0)
+Bands (as in Figs. 3-7, 17 and 18 of the paper):
+  JAM21   : 68% CL of the 785 replicas (LHAPDF uncertainty: replica mean +- standard deviation)
+  xFitter : lowest to highest of the 8 members of xFitterPI_NLO_EIG (member 0 = central, and
+            the 7 Hessian eigenvector sets)
   GRV     : one member, no band
 """
 import os

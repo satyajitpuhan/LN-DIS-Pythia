@@ -48,7 +48,7 @@ def curves_for(expt, q2v):
         if lab == "JAM21":
             c, lo, hi = PF.band(sname, True, expt, q2v)  # replica mean + 68 % band
         elif hb:
-            c, lo, hi = PF.band(sname, True, expt, q2v)  # xFitter EIG: member 0 + 68% CL Hessian band
+            c, lo, hi = PF.band(sname, True, expt, q2v)  # xFitter EIG: member 0, lowest to highest member
         else:
             c, lo, hi = mem[0], None, None
         out[lab] = (c, lo, hi)

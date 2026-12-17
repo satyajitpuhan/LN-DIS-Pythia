@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Remake the figures that depend on the pion PDFs (xFitter EIG, 68% CL bands, own cutoffs).
+# Remake the figures that depend on the pion PDFs (xFitter EIG, PDF bands, own cutoffs).
 # Run from anywhere. The EIC steps read the Pythia ROOT files ($PYTHIA_OUT, default
 # ../Pythia/output) once and cache the counts in cache/.
 # Not remade here (no pion PDF): Fig. 1 (diagram), Fig. 8 (dsigma_dxL), Figs. 12-13 (EIC yield

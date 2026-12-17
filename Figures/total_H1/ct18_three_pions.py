@@ -1,6 +1,6 @@
 """H1 F2LN(3) vs x_L in the (x_B, Q^2) bins with the "CT18 NLO" Pythia setting:
 Pythia + Sullivan for the three pion PDFs (Fig. 10) and the separate contributions (Fig. 20),
-with the 68% CL pion-PDF bands of JAM21 (replicas) and xFitter (Hessian eigenvector sets).
+with the pion-PDF bands of JAM21 (68% CL of the replicas) and xFitter (lowest to highest member).
 """
 import os
 import sys

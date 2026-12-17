@@ -4,9 +4,9 @@
 Each panel: Total = Pythia target fragmentation + Sullivan term (JAM21, xFitter, GRV), for the
 four configurations default, CT18 NLO + Remnant, + Tuning and + Gluon (Figs. 25-27, the CT18
 NLO totals are Figs. 14-16 of eic_f2ln.py). Colour = pion PDF set, line style = Pythia
-configuration. The 68% CL bands of the Sullivan term (JAM21 replicas, xFitter EIG Hessian
-sets) are drawn around every total. With --with-ct18 the CT18 NLO totals are added (five
-configurations). The script also makes background-only grids of the five configurations.
+configuration. The PDF bands of the Sullivan term (JAM21: 68% CL of the replicas, xFitter EIG:
+lowest to highest member) are drawn around every total. With --with-ct18 the CT18 NLO totals
+are added (five configurations). The script also makes background-only grids of the five configurations.
 
 Each panel uses the own s-exp cutoff of the pion PDF (eic_f2ln._own_lambda).
 

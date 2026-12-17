@@ -280,14 +280,21 @@ def _worker(members):
 def central_and_band(pion, vals):
     """vals (n_members, ...) -> (central, lo, hi).
 
-    JAM21 (replicas) and xFitter (xFitterPI_NLO_EIG, symmetric Hessian): LHAPDF uncertainty
-    at 68% CL, i.e. replica mean +- standard deviation for JAM21 and member 0 +- the Hessian
-    error for xFitter. Elements that are NaN everywhere stay NaN.
+    JAM21 (replicas): LHAPDF uncertainty at 68% CL, i.e. replica mean +- standard deviation.
+    xFitter (xFitterPI_NLO_EIG): member 0, band from the lowest to the highest of the 8
+    members (central set and the 7 Hessian eigenvector sets). Elements that are not finite
+    for every member stay NaN.
     """
     vals = np.asarray(vals, float)
     shp = vals.shape[1:]
     V = vals.reshape(vals.shape[0], -1)
-    if pion in ("jam21", "xfitter"):        # JAM21 (replicas) and xFitter EIG (symmetric Hessian): LHAPDF 68% CL
+    if pion == "xfitter":
+        fin = np.all(np.isfinite(V), axis=0)
+        c = np.where(fin, V[0], np.nan)
+        lo = np.where(fin, V.min(axis=0), np.nan)
+        hi = np.where(fin, V.max(axis=0), np.nan)
+        return c.reshape(shp), lo.reshape(shp), hi.reshape(shp)
+    if pion == "jam21":                     # JAM21 replicas: LHAPDF 68% CL
         pset = lhapdf.getPDFSet(SETS[pion])
         c, lo, hi = (np.full(V.shape[1], np.nan) for _ in range(3))
         for j in range(V.shape[1]):

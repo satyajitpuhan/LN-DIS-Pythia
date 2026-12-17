@@ -591,7 +591,8 @@ def rebin_pdf_to_xl_edges(ppdf, k2max_fn, binning, n_sub=12, verbose=True,
 
 
 # ---------------------------------------------------------------------------------------
-# PDF-uncertainty bands of the Sullivan term (68% CL: JAM21 replicas, xFitter EIG Hessian sets)
+# PDF-uncertainty bands of the Sullivan term (JAM21: 68% CL of the replicas; xFitter EIG: lowest
+# to highest member)
 # ---------------------------------------------------------------------------------------
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pdf_bands"))
 EIC_BANDS = {}      # pion key -> {cell: (lo, hi)} of the Sullivan term, for the current config

@@ -194,6 +194,8 @@ def band(set_name, has_band, expt, q2v):
     if pset.errorType == "variations":
         lo, hi = curves.min(axis=0), curves.max(axis=0)
         c = 0.5 * (lo + hi)
+    elif "hessian" in pset.errorType:   # xFitter EIG: member 0, lowest to highest member
+        c, lo, hi = curves[0].copy(), curves.min(axis=0), curves.max(axis=0)
     else:
         for j in range(n):
             u = pset.uncertainty(list(curves[:, j]), cl=68)

@@ -93,11 +93,13 @@ final-state neutron with the highest energy, x_L = E_n/E_p.
   JAM21PionPDFnlo set is not the replica mean (it differs by 2-20%), so it is not used. This
   includes the EIC projections (Figs. 14-16); eic_f2ln.py --jam21-member0 gives member 0 as
   in arXiv v1. The band is the 68% CL of the 785 replicas.
-- xFitter: xFitterPI_NLO_EIG. Member 0 is the central fit, and the band is the 68% CL
-  symmetric-Hessian uncertainty of the eigenvector sets.
+- xFitter: xFitterPI_NLO_EIG. Member 0 is the central fit, and the band is the range from
+  the lowest to the highest of the 8 members (member 0 and the 7 Hessian eigenvector sets).
+  The symmetric-Hessian 68% CL error is larger than the value at low Q^2 and small x_pi
+  (EIC grids), where it would give a negative lower edge.
 - GRV: GRVPI1, one member, no band
 
-All PDF bands are 68% CL and are drawn around every curve that contains the Sullivan term.
+The PDF bands are drawn around every curve that contains the Sullivan term.
 
 The pion flux is integrated up to p_T = 0.2 GeV for H1 and p_T = 0.65 x_L GeV for ZEUS.
 Cutoffs Lambda (GeV) of the five regulators (s-exp, t-exp, monopole, Regge, Pauli-Villars):
@@ -141,8 +143,9 @@ normalisations, correlations or theory uncertainties are included.
   mu_R x 1/2 variation, not a central fit. The cutoffs of xFitter are refitted (s-exp:
   1.159 -> 1.083 GeV, chi^2/N of the fit 2.07 -> 2.79), and the bin-averaged Sullivan inputs
   for xFitter are remade.
-- PDF bands (68% CL) of JAM21 and xFitter on all curves with the Sullivan term, also in the
-  H1/ZEUS grids (Figs. 9-11, 20, 21, 23, 24) and the EIC grids (Figs. 14-16, 25-27). The
+- PDF bands of JAM21 (68% CL) and xFitter (lowest to highest member) on all curves with
+  the Sullivan term, also in the H1/ZEUS grids (Figs. 9-11, 20, 21, 23, 24) and the EIC
+  grids (Figs. 14-16, 25-27). The
   Sullivan term of every PDF member is in Figures/inputs/sullivan_members
   (Figures/pdf_bands/sullivan_members.py).
 - Every figure uses the cutoff of its own pion PDF. Before, Figs. 4, 6, 17, 18 and the EIC

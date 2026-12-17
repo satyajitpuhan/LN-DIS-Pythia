@@ -51,8 +51,11 @@ JAM21PionPDFnlo set is not the replica mean (it differs by 2-20%), so it is not 
 xFitter and GRV member 0 is the central set. This includes the EIC projections
 (Figs. 14-16, 25-27); eic_f2ln.py --jam21-member0 gives member 0 of JAM21, as in arXiv v1.
 
-The PDF bands are 68% CL: the 785 JAM21 replicas and the symmetric-Hessian eigenvector sets
-of xFitterPI_NLO_EIG (LHAPDF uncertainty with cl=68). GRV has one member and no band. Only
+The PDF bands: JAM21 is the 68% CL of the 785 replicas (LHAPDF uncertainty with cl=68,
+replica mean +- standard deviation). xFitter is the range from the lowest to the highest of
+the 8 members of xFitterPI_NLO_EIG (member 0 and the 7 Hessian eigenvector sets); the
+symmetric-Hessian 68% CL error is larger than the value at low Q^2 and small x_pi (EIC), so
+its lower edge would be negative. GRV has one member and no band. Only
 the Sullivan term carries a band; it is drawn around every curve that contains it.
 
 For JAM21 the cutoffs of the pion flux are the JAM18 values. For xFitter and GRV they come

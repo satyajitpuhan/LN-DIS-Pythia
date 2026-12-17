@@ -1,6 +1,7 @@
 """H1 F2LN(3) vs x_L averaged over x_B and Q^2 (Fig. 9, top): Pythia + Sullivan for the
 five Pythia settings (columns) and the three pion PDFs (rows). chi^2/N is computed from the
-individual data points. The bands are the 68% CL pion-PDF uncertainties of JAM21 and xFitter.
+individual data points. The bands are the pion-PDF uncertainties of JAM21 (68% CL)
+and xFitter (lowest to highest member).
 """
 import os
 import sys
